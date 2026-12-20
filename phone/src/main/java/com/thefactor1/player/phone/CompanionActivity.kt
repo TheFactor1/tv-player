@@ -67,10 +67,9 @@ class CompanionActivity : Activity() {
                     if (!pageFailed && url != null && url != "about:blank") hideAway()
                 }
 
-                // The TV's own page stays here; links out (a music app, a search) open where they belong.
+                // Only the paired TV's own page stays in here; links out (a music app, a search) open where they belong.
                 override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
-                    val page = Uri.parse(view.url ?: return false)
-                    if (request.url.host == page.host && request.url.port == page.port) return false
+                    if (isPairedTv(request.url)) return false
                     try {
                         startActivity(Intent(Intent.ACTION_VIEW, request.url))
                     } catch (e: ActivityNotFoundException) {
@@ -242,6 +241,12 @@ class CompanionActivity : Activity() {
         }
     }
 
+    /** Scheme, host and port all match the TV this phone is paired with (read now: the TV may have moved). */
+    private fun isPairedTv(url: Uri): Boolean {
+        val port = if (url.port == -1) DEFAULT_HTTP_PORT else url.port
+        return url.scheme == "http" && url.host != null && url.host == store.host && port == store.port
+    }
+
     private fun pairAgain() {
         startActivity(Intent(this, MainActivity::class.java).putExtra(MainActivity.EXTRA_PAIR_AGAIN, true))
         finish()
@@ -253,5 +258,6 @@ class CompanionActivity : Activity() {
         private const val FADE_MS = 240L
         private const val RETRY_MS = 5_000L
         private const val HTTP_UNAUTHORIZED = 401
+        private const val DEFAULT_HTTP_PORT = 80
     }
 }

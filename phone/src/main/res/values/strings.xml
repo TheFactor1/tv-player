@@ -53,7 +53,7 @@
     <string name="manual_title">Enter address and code</string>
     <string name="manual_detail">Both are in the TV\'s settings, under Phone companion.</string>
     <string name="manual_address">Address, e.g. 192.168.1.20</string>
-    <string name="manual_code">4-digit code</string>
+    <string name="manual_code">6-digit code</string>
     <string name="manual_connect">Connect</string>
     <string name="manual_wrong">That code didn\'t match. Check the TV\'s settings and try again.</string>
     <string name="manual_unreachable">Couldn\'t reach a TV at that address.</string>

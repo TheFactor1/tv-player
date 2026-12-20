@@ -54,7 +54,7 @@ class TvApi(val host: String, val port: Int, private val token: String?) {
         return body.optString("token").takeIf { status == 200 && it.isNotEmpty() }
     }
 
-    /** Pairs with the 4-digit code the TV shows in its settings. The token, or why not ("code", or a status). */
+    /** Pairs with the 6-digit code the TV shows on its pairing card. The token, or why not ("code", or a status). */
     fun pair(code: String, device: String): Result<String> = try {
         val (status, body) = call("POST", "/api/pair", JSONObject().put("code", code).put("device", device), CALL_TIMEOUT_MS)
         if (status == 200 && body.optString("token").isNotEmpty()) Result.success(body.getString("token"))

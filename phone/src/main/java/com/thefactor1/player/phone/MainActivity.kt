@@ -123,12 +123,12 @@ class MainActivity : Activity() {
         isFocusable = true
     }
 
-    /** The TV's address and the 4-digit code from its settings, for when finding it doesn't work. */
+    /** The TV's address and the 6-digit code on its pairing card, for when finding it doesn't work. */
     private fun showManual() {
         val address = field(R.string.manual_address, InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI)
         store.host?.let { address.setText(it) }
         val code = field(R.string.manual_code, InputType.TYPE_CLASS_NUMBER).apply {
-            filters = arrayOf(InputFilter.LengthFilter(4))
+            filters = arrayOf(InputFilter.LengthFilter(6))
         }
         val error = text(13f, R.color.ink_secondary, medium()).apply { setPadding(0, dp(8), 0, 0) }
         val form = LinearLayout(this).apply {
@@ -149,7 +149,7 @@ class MainActivity : Activity() {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 val host = address.text.toString().trim().substringBefore(':').removePrefix("http://")
                 val typed = code.text.toString().trim()
-                if (host.isEmpty() || typed.length != 4) return@setOnClickListener
+                if (host.isEmpty() || typed.length != 6) return@setOnClickListener
                 error.text = ""
                 Thread {
                     val result = TvApi(host, PORT, null).pair(typed, DeviceName.of(this))
