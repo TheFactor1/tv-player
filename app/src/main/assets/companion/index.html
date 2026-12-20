@@ -93,8 +93,8 @@ mark { background: var(--mark); color: inherit; border-radius: 3px; padding: 0 2
 
 <section id="pair" hidden>
   <h1>Connect to your TV</h1>
-  <p>Enter the 4-digit code shown in the player's settings on the TV.</p>
-  <input id="code" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="one-time-code" aria-label="Code from the TV">
+  <p>On the TV, open Settings › Phone companion and enter the 6-digit code it shows.</p>
+  <input id="code" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code" aria-label="Code from the TV">
   <button class="big" id="connect">Connect</button>
   <p id="pairError" role="status"></p>
   <p>You only do this once. After that this page opens straight to whatever's playing.</p>
@@ -165,7 +165,7 @@ mark { background: var(--mark); color: inherit; border-radius: 3px; padding: 0 2
 
   $('connect').onclick = async () => {
     const code = $('code').value.trim();
-    if (!/^\d{4}$/.test(code)) { $('pairError').textContent = 'Enter the 4 digits from the TV.'; return; }
+    if (!/^\d{6}$/.test(code)) { $('pairError').textContent = 'Enter the 6 digits from the TV.'; return; }
     try {
       const res = await fetch('/api/pair', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code }) });
       if (!res.ok) { $('pairError').textContent = 'That code didn’t match. Check the TV and try again.'; return; }
@@ -269,11 +269,17 @@ mark { background: var(--mark); color: inherit; border-radius: 3px; padding: 0 2
     const data = await api('/api/cast');
     const pane = $('cast');
     if (!data.cast.length) { pane.innerHTML = '<div class="empty">No cast for this one yet.</div>'; return; }
-    pane.innerHTML = data.cast.map(p => {
+    // Only TMDB's own image server, and set as a property: nothing from the TV goes into markup unescaped.
+    const photo = p => typeof p.photo === 'string' && p.photo.startsWith('https://image.tmdb.org/');
+    pane.innerHTML = data.cast.map((p, i) => {
       const initials = p.name.split(' ').map(w => w[0]).slice(0, 2).join('');
-      const face = p.photo ? '<span class="face" style="background-image:url(\'' + encodeURI(p.photo) + '\')"></span>' : '<span class="face">' + esc(initials) + '</span>';
+      const face = '<span class="face" data-i="' + i + '">' + (photo(p) ? '' : esc(initials)) + '</span>';
       return '<div class="person">' + face + '<div><b>' + esc(p.name) + '</b><span>' + esc(p.character) + '</span></div></div>';
     }).join('');
+    pane.querySelectorAll('.face[data-i]').forEach(el => {
+      const p = data.cast[el.dataset.i];
+      if (photo(p)) el.style.backgroundImage = 'url(' + JSON.stringify(p.photo) + ')';
+    });
   }
 
   // The film's soundtrack: the album, links to open it in a music app, and its tracks.
@@ -289,9 +295,13 @@ mark { background: var(--mark); color: inherit; border-radius: 3px; padding: 0 2
     const who = [data.artist, data.year || null].filter(Boolean).join(' · ');
     const query = data.album + (data.artist ? ' ' + data.artist : '');
     pane.innerHTML =
-      '<div class="album"><span class="cover" style="background-image:url(\'' + encodeURI(data.cover) + '\')"></span><div><b>' + esc(data.album) + '</b><span>' + esc(who) + '</span></div></div>' +
+      '<div class="album"><span class="cover"></span><div><b>' + esc(data.album) + '</b><span>' + esc(who) + '</span></div></div>' +
       '<div class="open">' + searchLinks(query).map(([n, u]) => '<a href="' + u + '" target="_blank" rel="noopener">' + n + '</a>').join('') + '</div>' +
       data.tracks.map((t, i) => '<a class="trk" target="_blank" rel="noopener" href="' + searchLinks(t.title + ' ' + (data.artist || data.name))[2][1] + '"><span class="n">' + (i + 1) + '</span><span>' + esc(t.title) + '</span><span class="d">' + (t.ms ? fmt(t.ms) : '') + '</span></a>').join('');
+    // Like the cast photos: only Cover Art Archive, set as a property rather than written into markup.
+    if (typeof data.cover === 'string' && data.cover.startsWith('https://coverartarchive.org/')) {
+      pane.querySelector('.cover').style.backgroundImage = 'url(' + JSON.stringify(data.cover) + ')';
+    }
   }
   function renderMusicTab() {
     const album = state.soundtrack;
@@ -352,8 +362,8 @@ mark { background: var(--mark); color: inherit; border-radius: 3px; padding: 0 2
 
   // The phone app's soundtrack notification opens the page on the Music tab (#music).
   let wantMusic = /music/.test(location.hash);
-  // The TV's QR code carries the pairing code (#pair=1234): pair straight away, even over an old token.
-  const scanned = (location.hash.match(/pair=(\d{4})/) || [])[1];
+  // The TV's QR code carries the pairing code (#pair=123456): pair straight away, even over an old token.
+  const scanned = (location.hash.match(/pair=(\d{6})/) || [])[1];
   // The phone app opens this page with its own token, so it never needs the code.
   const handed = (location.hash.match(/token=([0-9a-f]+)/) || [])[1];
   if (handed) {

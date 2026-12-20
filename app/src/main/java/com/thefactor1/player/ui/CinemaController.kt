@@ -2182,7 +2182,8 @@ class CinemaController(
         chaptersItem(),
         Item(
             activity.getString(R.string.companion_title),
-            PhoneCompanion.address()?.let { activity.getString(R.string.companion_value, it, PhoneCompanion.code) }
+            // The code shows on the pairing card only (it works only while that's up).
+            PhoneCompanion.address()
                 ?: activity.getString(R.string.companion_offline_value),
             checked = false,
             hint = activity.getString(R.string.pair_hint),
